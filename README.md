@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # TESTING BOOTLOADER — final responsive OTA workspaces
 
 - Firmware OTA is the only OTA entry in the sidebar. It opens the MQTT or USART choice.
@@ -37,6 +36,3 @@ Use Chrome or Edge. Web Serial requires `localhost` or HTTPS (not a direct `file
 - The selected STM32 USART label still represents physical wiring only; the browser COM-port chooser selects the USB-UART adapter and cannot reroute MCU pins.
 
 The serial reliability changes are browser-side safeguards. They do not replace verifying TX/RX cross-wiring, common ground, 3.3 V logic, correct baud rate, MCU UART pin alternate-function setup, bootloader receive timing, and the firmware's UPD1/ACK protocol on the actual board.
-=======
-# MQTT_OTA
->>>>>>> efbb87751c68efdce7bbf4a39c67473634b0e1e8

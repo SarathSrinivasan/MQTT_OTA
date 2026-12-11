@@ -132,3 +132,12 @@ body[data-page="dashboard"] .table{display:block;overflow-x:auto}
 @media(max-width:900px){.dashboard-panels{grid-template-columns:1fr}.connectivity-console-panel pre.live-console{height:260px;max-height:45vh}}
 @media(min-width:901px) and (max-width:1200px){.dashboard-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-panels>.panel{padding:11px}.dashboard-panels .grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.connectivity-console-panel .panel-head{flex-direction:column}.connectivity-console-panel .actions{width:100%}.connectivity-console-panel .actions button{flex:1}.console-meta{font-size:10px}.dashboard-panels{grid-template-columns:minmax(0,1fr)}}
+
+/* Connectivity workspace: settings on the left, mode-specific live console on the right. */
+body[data-page="connectivity"] .connectivity-workspace{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(360px,.92fr);gap:14px;align-items:start;min-width:0}
+body[data-page="connectivity"] .connectivity-controls,body[data-page="connectivity"] .connectivity-console-side{min-width:0}
+body[data-page="connectivity"] .connectivity-console-side{position:sticky;top:12px;margin:0}
+body[data-page="connectivity"] .connectivity-console-side pre.live-console{height:clamp(360px,68vh,760px);min-height:300px;max-height:calc(100vh - 220px);margin:0;overflow:auto}
+body[data-page="connectivity"] .connectivity-console-side pre[hidden]{display:none!important}
+body[data-page="connectivity"] .connectivity-controls>.panel{margin-bottom:12px}
+@media(max-width:1050px){body[data-page="connectivity"]{height:auto;min-height:100svh;overflow:auto}body[data-page="connectivity"] .layout{height:auto;min-height:100svh}body[data-page="connectivity"] .main{height:auto;overflow:visible}body[data-page="connectivity"] .connectivity-workspace{grid-template-columns:minmax(0,1fr)}body[data-page="connectivity"] .connectivity-console-side{position:static}body[data-page="connectivity"] .connectivity-console-side pre.live-console{height:320px;max-height:55vh}}

@@ -3,27 +3,28 @@
  const $=id=>document.getElementById(id);
  document.addEventListener('DOMContentLoaded',()=>{
   const c=TBSettings.load();
-  const live=$('connectivityLiveConsole'), transport=$('consoleTransport'), count=$('consoleLineCount');let lines=1;
-  function consoleWrite(message,source='SYSTEM'){if(!live)return;const stamp=new Date().toLocaleString();live.textContent+=`\n[${stamp}] [${source}] ${String(message).replace(/[\r\n]+/g,' ')}`;const rows=live.textContent.split('\n');if(rows.length>1500)live.textContent=rows.slice(-1500).join('\n');live.scrollTop=live.scrollHeight;lines=live.textContent.split('\n').length;if(count)count.textContent=`${lines} lines`;}
+  const mqttLive=$('connectivityLiveConsole'),usartLive=$('connectivityUsartConsole');
+  const transport=$('consoleTransport'),count=$('consoleLineCount'),title=$('connectivityConsoleTitle'),description=$('connectivityConsoleDescription');
+  let activeMode='mqtt';
+  function appendTo(el,message,source){if(!el)return;const stamp=new Date().toLocaleString();el.textContent+=`\n[${stamp}] [${source}] ${String(message).replace(/[\r\n]+/g,' ')}`;const rows=el.textContent.split('\n');if(rows.length>1500)el.textContent=rows.slice(-1500).join('\n');el.scrollTop=el.scrollHeight;}
+  function consoleWrite(message,source='SYSTEM'){appendTo(source==='USART'?usartLive:mqttLive,message,source);updateCount();}
+  function updateCount(){const el=activeMode==='usart'?usartLive:mqttLive;if(count&&el)count.textContent=`${el.textContent.split('\n').length} lines`;}
+  function showConfig(mode){activeMode=mode;const grid=document.querySelector('.connectivity-grid'),up=$('usartConnectivity');if(grid)grid.hidden=mode!=='mqtt';if(up)up.hidden=mode!=='usart';document.querySelectorAll('[data-cfg-tab]').forEach(b=>b.classList.toggle('active',b.dataset.cfgTab===mode));if(mqttLive)mqttLive.hidden=mode!=='mqtt';if(usartLive)usartLive.hidden=mode!=='usart';if(title)title.textContent=mode==='mqtt'?'MQTT live console':'USART live console';if(description)description.textContent=mode==='mqtt'?'Broker events and device status messages appear here with timestamps.':'USB-UART receive data and serial connection errors appear here with timestamps.';if(transport)transport.textContent=mode==='mqtt'?'MQTT console · waiting for connection':($('serialConnection')?.textContent||'USART console · disconnected');updateCount();}
   window.TBConnectivityLog=consoleWrite;
   document.addEventListener('tb:mqtt-log',e=>consoleWrite(e.detail,'MQTT'));
   document.addEventListener('tb:serial-log',e=>consoleWrite(e.detail.text,'USART'));
-  document.addEventListener('tb:mqtt-state',e=>{if(transport)transport.textContent=e.detail.connected?'MQTT console · connected':'MQTT console · disconnected';});
-  document.addEventListener('tb:mqtt-message',e=>consoleWrite(`${e.detail.topic} → ${e.detail.value}`,'DEVICE'));
-  $('clearConnectivityConsole')?.addEventListener('click',()=>{if(live)live.textContent='[SYSTEM] Console cleared.';if(count)count.textContent='1 line';});
-  $('downloadConnectivityConsole')?.addEventListener('click',()=>{const blob=new Blob([live?.textContent||''],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`connectivity-log-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);});
+  document.addEventListener('tb:mqtt-state',e=>{if(activeMode==='mqtt'&&transport)transport.textContent=e.detail.connected?'MQTT console · connected':'MQTT console · disconnected'});
+  $('clearConnectivityConsole')?.addEventListener('click',()=>{const el=activeMode==='usart'?usartLive:mqttLive;if(el)el.textContent='[SYSTEM] Console cleared.';updateCount()});
+  $('downloadConnectivityConsole')?.addEventListener('click',()=>{const el=activeMode==='usart'?usartLive:mqttLive;const blob=new Blob([el?.textContent||''],{type:'text/plain'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`${activeMode}-connectivity-log-${new Date().toISOString().replace(/[:.]/g,'-')}.txt`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
   if('serial' in navigator){navigator.serial.addEventListener('connect',()=>consoleWrite('USB serial adapter detected. Refresh adapter list to select it.','USART'));navigator.serial.addEventListener('disconnect',()=>consoleWrite('USB serial adapter disconnected.','USART'));}
-  
   const main=document.querySelector('.main'),usartPanel=$('usartConnectivity');
   if(main&&usartPanel){
    const panels=[...main.querySelectorAll(':scope > .panel')].filter(x=>x!==usartPanel&&!x.classList.contains('connectivity-console-panel'));
-   const mqttGrid=document.createElement('div');mqttGrid.className='connectivity-grid';
-   panels.forEach(x=>mqttGrid.appendChild(x));
+   const mqttGrid=document.createElement('div');mqttGrid.className='connectivity-grid';panels.forEach(x=>mqttGrid.appendChild(x));
    const tabs=document.createElement('div');tabs.className='connectivity-tabs';tabs.innerHTML='<button type="button" data-cfg-tab="mqtt" class="active">MQTT connectivity</button><button type="button" data-cfg-tab="usart">USART connectivity</button>';
-   main.insertBefore(tabs,usartPanel);main.insertBefore(mqttGrid,usartPanel);
-   usartPanel.classList.add('connectivity-usart-panel');usartPanel.hidden=true;
-   function showConfig(mode){mqttGrid.hidden=mode!=='mqtt';usartPanel.hidden=mode!=='usart';tabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.cfgTab===mode));}
-   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-cfg-tab]');if(!b)return;showConfig(b.dataset.cfgTab)});
+   const workspace=document.createElement('div');workspace.className='connectivity-workspace';const left=document.createElement('div');left.className='connectivity-controls';const right=$('connectivityConsolePanel');right.classList.add('connectivity-console-side');
+   main.insertBefore(workspace,right);workspace.append(left,right);left.append(tabs,mqttGrid,usartPanel);usartPanel.classList.add('connectivity-usart-panel');
+   tabs.addEventListener('click',e=>{const b=e.target.closest('[data-cfg-tab]');if(b)showConfig(b.dataset.cfgTab)});
    showConfig('mqtt');
   }
   for(const [k,v] of Object.entries(c)){const e=$('cfg_'+k);if(e){if(e.type==='checkbox')e.checked=!!v;else e.value=v}}
